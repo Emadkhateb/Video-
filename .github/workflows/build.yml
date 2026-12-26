@@ -29,6 +29,11 @@ jobs:
             flutter create --org com.emad.videoeditor --project-name video_editor .
           fi
 
+      - name: Add Video Packages
+        run: |
+          flutter pub add image_picker
+          flutter pub add ffmpeg_kit_flutter_min_gpl
+
       - name: Build APK
         run: flutter build apk --release
 
