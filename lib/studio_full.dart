@@ -58,9 +58,9 @@ class _FullStudioPageState extends State<FullStudioPage> {
 
   Future<void> _pickAudio() async {
     final r = await FilePicker.pickFiles(type: FileType.audio);
-    if (r != null && r.files.single.path != null) {
+    if (r != null && r.single.path != null) {
       setState(() => _busy = true);
-      final out = await EditEngine.process(_path, 'add_audio', audioPath: r.files.single.path);
+      final out = await EditEngine.process(_path, 'add_audio', audioPath: r.single.path);
       setState(() => _busy = false);
       if (out != null) { _path = out; _hist.add(out); await _load(_path); }
     }
