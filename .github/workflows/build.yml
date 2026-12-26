@@ -80,31 +80,35 @@ jobs:
                 else target = 'cinema';
               }
               onBusy(true);
-              final out = '${Directory.systemTemp.path}/EditFast_${target}_${DateTime.now().millisecondsSinceEpoch}.mp4';
-              String cmd = '-y -i "$videoPath" -vf "eq=contrast=1.15:saturation=1.25" -c:v libx264 -preset ultrafast -c:a copy "$out"';
-              if (target == 'speed') cmd = '-y -i "$videoPath" -vf "setpts=0.67*PTS" -af "atempo=1.5" -c:v libx264 -preset ultrafast -c:a aac "$out"';
-              if (target == 'silence') cmd = '-y -i "$videoPath" -af "silenceremove=stop_periods=-1:stop_duration=0.5:stop_threshold=-35dB" -c:v libx264 -preset ultrafast -c:a aac "$out"';
-              if (target == 'flash') cmd = '-y -i "$videoPath" -vf "fade=t=in:st=0:d=0.4:color=white" -c:v libx264 -preset ultrafast -c:a copy "$out"';
-              if (target == 'reels') cmd = '-y -i "$videoPath" -vf "crop=trunc(ih*9/16/2)*2:trunc(ih/2)*2" -c:v libx264 -preset ultrafast -c:a copy "$out"';
-              if (target == 'chroma') cmd = '-y -i "$videoPath" -vf "chromakey=0x00FF00:0.1:0.2" -c:v libx264 -preset ultrafast -c:a copy "$out"';
-              if (target == 'retouch') cmd = '-y -i "$videoPath" -vf "unsharp=5:5:-1.0:5:5:0.0,eq=brightness=0.05" -c:v libx264 -preset ultrafast -c:a copy "$out"';
-              if (target == 'split') cmd = '-y -i "$videoPath" -vf "split[a][b];[a][b]hstack" -c:v libx264 -preset ultrafast -c:a copy "$out"';
-              await FFmpegKit.execute(cmd).then((s) async {
+              try {
+                final out = '${Directory.systemTemp.path}/EditFast_${target}_${DateTime.now().millisecondsSinceEpoch}.mp4';
+                String cmd = '-y -i "$videoPath" -vf "eq=contrast=1.15:saturation=1.25" -q:v 4 "$out"';
+                if (target == 'speed') cmd = '-y -i "$videoPath" -vf "setpts=0.67*PTS" -af "atempo=1.5" -q:v 4 "$out"';
+                if (target == 'silence') cmd = '-y -i "$videoPath" -af "silenceremove=stop_periods=-1:stop_duration=0.5:stop_threshold=-35dB" -q:v 4 "$out"';
+                if (target == 'flash') cmd = '-y -i "$videoPath" -vf "fade=t=in:st=0:d=0.4:color=white" -q:v 4 "$out"';
+                if (target == 'reels') cmd = '-y -i "$videoPath" -vf "crop=trunc(ih*9/16/2)*2:trunc(ih/2)*2" -q:v 4 "$out"';
+                if (target == 'chroma') cmd = '-y -i "$videoPath" -vf "chromakey=0x00FF00:0.1:0.2" -q:v 4 "$out"';
+                if (target == 'retouch') cmd = '-y -i "$videoPath" -vf "unsharp=5:5:-1.0:5:5:0.0,eq=brightness=0.05" -q:v 4 "$out"';
+                if (target == 'split') cmd = '-y -i "$videoPath" -vf "split[a][b];[a][b]hstack" -q:v 4 "$out"';
+
+                final s = await FFmpegKit.execute(cmd);
                 final rc = await s.getReturnCode();
                 onBusy(false);
                 if (ReturnCode.isSuccess(rc)) {
-                  onMsg('تم تنفيذ المونتاج بنجاح!');
+                  onMsg('تمت المعالجة بنجاح!');
                   await Share.shareXFiles([XFile(out)], text: 'EditFast Free');
                 } else {
                   final logs = await s.getAllLogsAsString() ?? 'Error';
                   final short = logs.length > 300 ? logs.substring(logs.length - 300) : logs;
                   if (context.mounted) showDialog(context: context, builder: (ctx) => AlertDialog(title: const Text('تفاصيل الخطأ'), content: SingleChildScrollView(child: Text(short, textDirection: TextDirection.ltr)), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('حسناً'))]));
                 }
-              });
+              } catch (e) {
+                onBusy(false);
+                onMsg('خطأ: $e');
+              }
             }
           }
           EOF
-
           cat << 'EOF' > lib/main.dart
           import 'package:flutter/material.dart';
           import 'package:image_picker/image_picker.dart';
@@ -151,37 +155,37 @@ jobs:
                 body: Stack(children: [
                   SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: const Color(0xFF141824), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white10)), child: Row(children: [
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('مونتاج بنفسك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-                    const SizedBox(height: 4),
-                    Text(_path == null ? 'اختر فيديو وابدأ التعديل مجاناً' : 'جاهز: $_name', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white60)),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('مونتاج بنفسك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                        const SizedBox(height: 4),
+                        Text(_path == null ? 'اختر فيديو وابدأ التعديل مجاناً' : 'جاهز: $_name', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white60)),
+                        const SizedBox(height: 12),
+                        ElevatedButton.icon(onPressed: _busy ? null : _pick, icon: const Icon(Icons.add_circle_outline_rounded, size: 18), label: Text(_path == null ? 'ابدأ ببلاش' : 'تغيير الفيديو'), style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF3B82F6), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+                      ])),
+                      const SizedBox(width: 12),
+                      Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.15), borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.video_call_rounded, size: 40, color: Color(0xFF3B82F6))),
+                    ])),
+                    const SizedBox(height: 16),
+                    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF1E1B4B), Color(0xFF141824)]), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF6366F1).withOpacity(0.4))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Row(children: [Icon(Icons.auto_awesome, color: Color(0xFF818CF8), size: 20), SizedBox(width: 6), Text('EditFast AI (مجاني)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF818CF8)))]),
+                      const SizedBox(height: 12),
+                      TextField(controller: _ctrl, style: const TextStyle(color: Colors.white), decoration: InputDecoration(hintText: 'اكتب التعديل: قص السكتات، فلاش...', hintStyle: const TextStyle(fontSize: 13, color: Colors.white38), filled: true, fillColor: const Color(0xFF0A0C12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none), suffixIcon: IconButton(icon: const Icon(Icons.send_rounded, color: Color(0xFF6366F1)), onPressed: _busy ? null : () => _exec('custom', p: _ctrl.text)))),
+                      const SizedBox(height: 10),
+                      Wrap(spacing: 6, runSpacing: 6, children: _chips.map((c) => ActionChip(label: Text(c, style: const TextStyle(fontSize: 11, color: Colors.white)), backgroundColor: const Color(0xFF1E293B), onPressed: _busy ? null : () { _ctrl.text = c; _exec('custom', p: c); })).toList()),
+                    ])),
+                    const SizedBox(height: 22),
+                    const Text('الأدوات السريعة والمميزات', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)),
                     const SizedBox(height: 12),
-                    ElevatedButton.icon(onPressed: _busy ? null : _pick, icon: const Icon(Icons.add_circle_outline_rounded, size: 18), label: Text(_path == null ? 'ابدأ ببلاش' : 'تغيير الفيديو'), style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF3B82F6), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+                    GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 2.3), itemCount: _tools.length, itemBuilder: (c, i) => ToolCard(title: _tools[i]['t'] as String, icon: _tools[i]['i'] as IconData, color: _tools[i]['c'] as int, onTap: _busy ? null : () => _exec(_tools[i]['id'] as String))),
+                    const SizedBox(height: 22),
+                    const Text('كمّل من حيث وقفت', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)),
+                    const SizedBox(height: 10),
+                    Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF141824), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white10)), child: Row(children: [const Icon(Icons.history_rounded, color: Colors.white54), const SizedBox(width: 10), Expanded(child: Text(_name ?? 'لا توجد مشاريع سابقة بعد', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Colors.white70)))])),
                   ])),
-                  const SizedBox(width: 12),
-                  Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFF3B82F6).withOpacity(0.15), borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.video_call_rounded, size: 40, color: Color(0xFF3B82F6))),
-                ])),
-                const SizedBox(height: 16),
-                Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF1E1B4B), Color(0xFF141824)]), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF6366F1).withOpacity(0.4))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Row(children: [Icon(Icons.auto_awesome, color: Color(0xFF818CF8), size: 20), SizedBox(width: 6), Text('EditFast AI (مجاني)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF818CF8)))]),
-                  const SizedBox(height: 12),
-                  TextField(controller: _ctrl, style: const TextStyle(color: Colors.white), decoration: InputDecoration(hintText: 'اكتب التعديل: قص السكتات، فلاش...', hintStyle: const TextStyle(fontSize: 13, color: Colors.white38), filled: true, fillColor: const Color(0xFF0A0C12), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none), suffixIcon: IconButton(icon: const Icon(Icons.send_rounded, color: Color(0xFF6366F1)), onPressed: _busy ? null : () => _exec('custom', p: _ctrl.text)))),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 6, runSpacing: 6, children: _chips.map((c) => ActionChip(label: Text(c, style: const TextStyle(fontSize: 11, color: Colors.white)), backgroundColor: const Color(0xFF1E293B), onPressed: _busy ? null : () { _ctrl.text = c; _exec('custom', p: c); })).toList()),
-                ])),
-                const SizedBox(height: 22),
-                const Text('الأدوات السريعة والمميزات', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)),
-                const SizedBox(height: 12),
-                GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: 2.3), itemCount: _tools.length, itemBuilder: (c, i) => ToolCard(title: _tools[i]['t'] as String, icon: _tools[i]['i'] as IconData, color: _tools[i]['c'] as int, onTap: _busy ? null : () => _exec(_tools[i]['id'] as String))),
-                const SizedBox(height: 22),
-                const Text('كمّل من حيث وقفت', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)),
-                const SizedBox(height: 10),
-                Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF141824), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white10)), child: Row(children: [const Icon(Icons.history_rounded, color: Colors.white54), const SizedBox(width: 10), Expanded(child: Text(_name ?? 'لا توجد مشاريع سابقة بعد', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Colors.white70)))])),
-              ])),
-              if (_busy) Container(color: Colors.black87, child: const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(color: Color(0xFF3B82F6)), SizedBox(height: 16), Text('جاري تنفيذ المونتاج...', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white))]))),
-            ]),
-          );
-          }
+                  if (_busy) Container(color: Colors.black87, child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const CircularProgressIndicator(color: Color(0xFF3B82F6)), const SizedBox(height: 16), const Text('جاري تنفيذ المونتاج...', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white)), const SizedBox(height: 12), TextButton(onPressed: () => setState(() => _busy = false), child: const Text('إلغاء', style: TextStyle(color: Colors.redAccent)))]))),
+                ]),
+              );
+            }
           }
           EOF
 
