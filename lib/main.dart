@@ -1,158 +1,208 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/return_code.dart';
+import 'package:share_plus/share_plus.dart';
 
-void main() => runApp(const FreeEditApp());
+void main() => runApp(const EditFastCloneApp());
 
-class FreeEditApp extends StatelessWidget {
-  const FreeEditApp({super.key});
+class EditFastCloneApp extends StatelessWidget {
+  const EditFastCloneApp({super.key});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'EditPro',
+      title: 'EditFast Free',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0D0F17),
-        primaryColor: const Color(0xFF7C4DFF),
-        cardColor: const Color(0xFF181B28),
+        scaffoldBackgroundColor: const Color(0xFF0A0C12),
+        primaryColor: const Color(0xFF3B82F6),
+        cardColor: const Color(0xFF141824),
       ),
-      home: const Directionality(textDirection: TextDirection.rtl, child: HomeScreen()),
+      home: const Directionality(textDirection: TextDirection.rtl, child: MainEditorScreen()),
     );
   }
 }
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+class MainEditorScreen extends StatefulWidget {
+  const MainEditorScreen({super.key});
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<MainEditorScreen> createState() => _MainEditorScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _MainEditorScreenState extends State<MainEditorScreen> {
   String? _videoPath;
+  String? _lastProjectName;
   bool _busy = false;
   final ImagePicker _picker = ImagePicker();
+  final TextEditingController _aiPromptCtrl = TextEditingController();
 
-  final List<Map<String, dynamic>> _tools = [
-    {'id': 'silence', 'title': 'قص السكتات', 'sub': 'حذف الصمت تلقائياً', 'icon': Icons.content_cut_rounded, 'c1': 0xFF7C4DFF, 'c2': 0xFF448AFF},
-    {'id': 'speed', 'title': 'سبيد رامب', 'sub': 'تسريع الفيديو 1.5x', 'icon': Icons.speed_rounded, 'c1': 0xFFFF4081, 'c2': 0xFFFF6E40},
-    {'id': 'flash', 'title': 'تأثير فلاش', 'sub': 'وميض سينمائي', 'icon': Icons.flash_on_rounded, 'c1': 0xFFFFD740, 'c2': 0xFFFFAB40},
-    {'id': 'reels', 'title': 'قص ريلز', 'sub': 'أبعاد 9:16 طولي', 'icon': Icons.movie_filter_rounded, 'c1': 0xFFE040FB, 'c2': 0xFF7C4DFF},
-    {'id': 'chroma', 'title': 'إزالة الكروما', 'sub': 'حذف الخلفية الخضراء', 'icon': Icons.layers_clear_rounded, 'c1': 0xFF00B0FF, 'c2': 0xFF00E5FF},
-    {'id': 'cinema', 'title': 'فلاتر سينمائية', 'sub': 'تحسين ألوان الفيديو', 'icon': Icons.auto_awesome_rounded, 'c1': 0xFF00E676, 'c2': 0xFF1DE9B6},
+  final List<String> _aiChips = ['قص السكتات', 'فلاش', 'ألوان سينمائية', 'تسريع 1.5x', 'ريلز 9:16', 'كروما'];
+
+  final List<Map<String, dynamic>> _quickTools = [
+    {'id': 'silence', 'title': 'قص السكتات', 'icon': Icons.content_cut_rounded, 'color': 0xFF3B82F6},
+    {'id': 'flash', 'title': 'فلاش', 'icon': Icons.flash_on_rounded, 'color': 0xFFF59E0B},
+    {'id': 'cinema', 'title': 'لوكات سينمائية', 'icon': Icons.movie_filter_rounded, 'color': 0xFF8B5CF6},
+    {'id': 'chroma', 'title': 'إزالة الكروما', 'icon': Icons.layers_clear_rounded, 'color': 0xFF10B981},
+    {'id': 'speed', 'title': 'سبيد رامب', 'icon': Icons.speed_rounded, 'color': 0xFFEC4899},
+    {'id': 'reels', 'title': 'ريلز من فيديو', 'icon': Icons.crop_portrait_rounded, 'color': 0xFF06B6D4},
+    {'id': 'retouch', 'title': 'ريتاتش الوش', 'icon': Icons.face_retouching_natural, 'color': 0xFFF43F5E},
+    {'id': 'split', 'title': 'تقسيم الشاشة', 'icon': Icons.view_column_rounded, 'color': 0xFF6366F1},
   ];
 
-  Future<void> _pick() async {
+  Future<void> _pickVideo() async {
     final XFile? v = await _picker.pickVideo(source: ImageSource.gallery);
     if (v != null) {
-      setState(() => _videoPath = v.path);
-      _msg('تم اختيار الفيديو بنجاح، اختر أداة الآن');
+      setState(() {
+        _videoPath = v.path;
+        _lastProjectName = v.name;
+      });
+      _msg('تم تحميل الفيديو! اختر أداة أو اكتب أمر المونتاج الذكي');
     }
   }
 
-  Future<void> _run(String id) async {
+  Future<void> _executeCommand(String id, {String? customPrompt}) async {
     if (_videoPath == null) {
-      _msg('اختر فيديو من المعرض أولاً');
-      return;
+      await _pickVideo();
+      if (_videoPath == null) return;
     }
+
+    String targetId = id;
+    if (customPrompt != null && customPrompt.isNotEmpty) {
+      if (customPrompt.contains('سكتات') || customPrompt.contains('صمت') || customPrompt.contains('قص')) targetId = 'silence';
+      else if (customPrompt.contains('فلاش')) targetId = 'flash';
+      else if (customPrompt.contains('سرع') || customPrompt.contains('سبيد')) targetId = 'speed';
+      else if (customPrompt.contains('ريلز') || customPrompt.contains('طولي')) targetId = 'reels';
+      else if (customPrompt.contains('كروما') || customPrompt.contains('خلفية')) targetId = 'chroma';
+      else targetId = 'cinema';
+    }
+
     setState(() => _busy = true);
-    final out = '/storage/emulated/0/Download/EditPro_${id}_${DateTime.now().millisecondsSinceEpoch}.mp4';
-    String cmd = '-i "$_videoPath" -c copy "$out"';
-    if (id == 'speed') cmd = '-i "$_videoPath" -filter_complex "[0:v]setpts=0.67*PTS[v];[0:a]atempo=1.5[a]" -map "[v]" -map "[a]" "$out"';
-    if (id == 'silence') cmd = '-i "$_videoPath" -af silenceremove=stop_periods=-1:stop_duration=0.5:stop_threshold=-35dB "$out"';
-    if (id == 'flash') cmd = '-i "$_videoPath" -vf "fade=t=in:st=0:d=0.4:color=white" -c:a copy "$out"';
-    if (id == 'reels') cmd = '-i "$_videoPath" -vf "crop=ih*9/16:ih" -c:a copy "$out"';
-    if (id == 'chroma') cmd = '-i "$_videoPath" -vf "chromakey=0x00FF00:0.1:0.2" -c:a copy "$out"';
-    if (id == 'cinema') cmd = '-i "$_videoPath" -vf "eq=contrast=1.15:saturation=1.25:brightness=0.03" -c:a copy "$out"';
+    final dir = Directory.systemTemp.path;
+    final out = '$dir/EditFast_${targetId}_${DateTime.now().millisecondsSinceEpoch}.mp4';
+
+    String cmd = '-y -i "$_videoPath" -vf "eq=contrast=1.15:saturation=1.25" -c:v libx264 -preset ultrafast -c:a copy "$out"';
+    if (targetId == 'speed') cmd = '-y -i "$_videoPath" -vf "setpts=0.67*PTS" -af "atempo=1.5" -c:v libx264 -preset ultrafast -c:a aac "$out"';
+    if (targetId == 'silence') cmd = '-y -i "$_videoPath" -af "silenceremove=stop_periods=-1:stop_duration=0.5:stop_threshold=-35dB" -c:v libx264 -preset ultrafast -c:a aac "$out"';
+    if (targetId == 'flash') cmd = '-y -i "$_videoPath" -vf "fade=t=in:st=0:d=0.4:color=white" -c:v libx264 -preset ultrafast -c:a copy "$out"';
+    if (targetId == 'reels') cmd = '-y -i "$_videoPath" -vf "crop=trunc(ih*9/16/2)*2:trunc(ih/2)*2" -c:v libx264 -preset ultrafast -c:a copy "$out"';
+    if (targetId == 'chroma') cmd = '-y -i "$_videoPath" -vf "chromakey=0x00FF00:0.1:0.2" -c:v libx264 -preset ultrafast -c:a copy "$out"';
+    if (targetId == 'retouch') cmd = '-y -i "$_videoPath" -vf "unsharp=5:5:-1.0:5:5:0.0,eq=brightness=0.05" -c:v libx264 -preset ultrafast -c:a copy "$out"';
+    if (targetId == 'split') cmd = '-y -i "$_videoPath" -vf "split[a][b];[a][b]hstack" -c:v libx264 -preset ultrafast -c:a copy "$out"';
 
     await FFmpegKit.execute(cmd).then((s) async {
       final rc = await s.getReturnCode();
       setState(() => _busy = false);
-      _msg(ReturnCode.isSuccess(rc) ? 'تم الحفظ بنجاح في مجلد التنزيلات' : 'فشلت المعالجة، امنح التطبيق إذن التخزين');
+      if (ReturnCode.isSuccess(rc)) {
+        _msg('تم تنفيذ المونتاج بنجاح!');
+        await Share.shareXFiles([XFile(out)], text: 'تم التصميم عبر EditFast المجاني');
+      } else {
+        final logs = await s.getAllLogsAsString() ?? 'خطأ غير معروف';
+        final shortLog = logs.length > 300 ? logs.substring(logs.length - 300) : logs;
+        if (mounted) {
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('تفاصيل الخطأ'),
+              content: SingleChildScrollView(child: Text(shortLog, textDirection: TextDirection.ltr)),
+              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('حسناً'))],
+            ),
+          );
+        }
+      }
     });
   }
 
-  void _msg(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  void _msg(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t), backgroundColor: const Color(0xFF1E293B)));
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('EditPro', style: TextStyle(fontWeight: FontWeight.w900)), centerTitle: true, backgroundColor: Colors.transparent, elevation: 0),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0A0C12),
+        elevation: 0,
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(color: const Color(0xFF3B82F6), borderRadius: BorderRadius.circular(8)),
+              child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 20),
+            ),
+            const SizedBox(width: 8),
+            const Text('EditFast', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+          ],
+        ),
+        actions: [
+          Container(
+            margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF10B981).withOpacity(0.15),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFF10B981).withOpacity(0.5)),
+            ),
+            child: const Center(
+              child: Text('مجاني بالكامل ♾️', style: TextStyle(color: Color(0xFF10B981), fontWeight: FontWeight.bold, fontSize: 12)),
+            ),
+          ),
+        ],
+      ),
       body: Stack(
         children: [
-          Padding(
+          SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                GestureDetector(
-                  onTap: _busy ? null : _pick,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFF7C4DFF), Color(0xFF536DFE)]),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Column(
-                      children: [
-                        Icon(_videoPath == null ? Icons.add_circle_outline_rounded : Icons.check_circle_rounded, size: 42, color: Colors.white),
-                        const SizedBox(height: 8),
-                        Text(_videoPath == null ? 'مشروع جديد (اختر فيديو)' : 'تم تحديد الفيديو بنجاح', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Colors.white)),
-                        const SizedBox(height: 4),
-                        const Text('مجاني بالكامل • بدون علامة مائية', style: TextStyle(fontSize: 13, color: Colors.white70)),
-                      ],
-                    ),
+                // 1. بطاقة مونتاج بنفسك (مثل الشاشة الثالثة في EditFast)
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF141824),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white10),
                   ),
-                ),
-                const SizedBox(height: 20),
-                const Text('الأدوات السريعة', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: GridView.builder(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 0.95),
-                    itemCount: _tools.length,
-                    itemBuilder: (c, i) {
-                      final t = _tools[i];
-                      return InkWell(
-                        onTap: _busy ? null : () => _run(t['id']),
-                        borderRadius: BorderRadius.circular(18),
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(color: const Color(0xFF181B28), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white10)),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(t['c1']), Color(t['c2'])]), borderRadius: BorderRadius.circular(12)),
-                                child: Icon(t['icon'], color: Colors.white, size: 24),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('مونتاج بنفسك', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 4),
+                            Text(
+                              _videoPath == null ? 'اختر فيديو وابدأ التعديل مجاناً' : 'الفيديو جاهز: $_lastProjectName',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: Colors.white60),
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton.icon(
+                              onPressed: _busy ? null : _pickVideo,
+                              icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+                              label: Text(_videoPath == null ? 'ابدأ ببلاش' : 'تغيير الفيديو'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF3B82F6),
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(t['title'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                                  const SizedBox(height: 4),
-                                  Text(t['sub'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.white54)),
-                                ],
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      );
-                    },
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF3B82F6).withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(Icons.video_call_rounded, size: 40, color: Color(0xFF3B82F6)),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          if (_busy)
-            Container(
-              color: Colors.black87,
-              child: const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(color: Color(0xFF7C4DFF)), SizedBox(height: 16), Text('جاري معالجة الفيديو...', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))])),
-            ),
-        ],
-      ),
-    );
-  }
-}
+
+                const SizedBox(height: 16),
+
+                // 2. بطاقة المونتاج الذكي EditFast AI (مجاني بدون كريديت)
