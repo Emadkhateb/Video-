@@ -63,11 +63,11 @@ class _HomeScreenState extends State<HomeScreen> {
       'gradient': [const Color(0xFFFFD740), const Color(0xFFFFAB40)],
     },
     {
-      'id': 'caption',
-      'title': 'كابشن تلقائي',
-      'subtitle': 'كتابة الكلام تلقائياً',
-      'icon': Icons.subtitles_rounded,
-      'gradient': [const Color(0xFF00E676), const Color(0xFF1DE9B6)],
+      'id': 'reels',
+      'title': 'قص ريلز',
+      'subtitle': 'أبعاد 9:16 طولي',
+      'icon': Icons.movie_filter_rounded,
+      'gradient': [const Color(0xFFE040FB), const Color(0xFF7C4DFF)],
     },
     {
       'id': 'chroma',
@@ -77,11 +77,11 @@ class _HomeScreenState extends State<HomeScreen> {
       'gradient': [const Color(0xFF00B0FF), const Color(0xFF00E5FF)],
     },
     {
-      'id': 'reels',
-      'title': 'قص ريلز',
-      'subtitle': 'مقاطع قصيرة سريعة',
-      'icon': Icons.movie_filter_rounded,
-      'gradient': [const Color(0xFFE040FB), const Color(0xFF7C4DFF)],
+      'id': 'cinema',
+      'title': 'فلاتر سينمائية',
+      'subtitle': 'تحسين ألوان الفيديو',
+      'icon': Icons.auto_awesome_rounded,
+      'gradient': [const Color(0xFF00E676), const Color(0xFF1DE9B6)],
     },
   ];
 
@@ -98,13 +98,11 @@ class _HomeScreenState extends State<HomeScreen> {
       _showSnackBar('اختر فيديو من المعرض أولاً');
       return;
     }
-    if (toolId != 'silence' && toolId != 'speed') {
-      _showSnackBar('سيتم تفعيل هذه الأداة في التحديث القادم');
-      return;
-    }
+
     setState(() => _isProcessing = true);
     final String outputPath =
-        '/storage/emulated/0/Download/EditPro_${DateTime.now().millisecondsSinceEpoch}.mp4';
+        '/storage/emulated/0/Download/EditPro_${toolId}_${DateTime.now().millisecondsSinceEpoch}.mp4';
+
     String command = '';
     if (toolId == 'speed') {
       command =
@@ -112,14 +110,27 @@ class _HomeScreenState extends State<HomeScreen> {
     } else if (toolId == 'silence') {
       command =
           '-i "$_selectedVideoPath" -af silenceremove=stop_periods=-1:stop_duration=0.5:stop_threshold=-35dB "$outputPath"';
+    } else if (toolId == 'flash') {
+      command =
+          '-i "$_selectedVideoPath" -vf "fade=t=in:st=0:d=0.4:color=white" -c:a copy "$outputPath"';
+    } else if (toolId == 'reels') {
+      command =
+          '-i "$_selectedVideoPath" -vf "crop=ih*9/16:ih" -c:a copy "$outputPath"';
+    } else if (toolId == 'chroma') {
+      command =
+          '-i "$_selectedVideoPath" -vf "chromakey=0x00FF00:0.1:0.2" -c:a copy "$outputPath"';
+    } else if (toolId == 'cinema') {
+      command =
+          '-i "$_selectedVideoPath" -vf "eq=contrast=1.15:saturation=1.25:brightness=0.03" -c:a copy "$outputPath"';
     }
+
     await FFmpegKit.execute(command).then((session) async {
       final returnCode = await session.getReturnCode();
       setState(() => _isProcessing = false);
       if (ReturnCode.isSuccess(returnCode)) {
-        _showSnackBar('تم حفظ الفيديو المعدل في مجلد التنزيلات (Downloads)');
+        _showSnackBar('تم الحفظ بنجاح في مجلد التنزيلات (Downloads)');
       } else {
-        _showSnackBar('فشلت المعالجة، يرجى منح التطبيق إذن الوصول للملفات');
+        _showSnackBar('فشلت المعالجة، تأكد من منح التطبيق إذن التخزين من إعدادات الهاتف');
       }
     });
   }
@@ -127,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _showSnackBar(String text) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(text),
+        content: Text(text, style: const TextStyle(color: Colors.white)),
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF252A3D),
       ),
@@ -153,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 GestureDetector(
                   onTap: _isProcessing ? null : _pickVideo,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+                    padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 20),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [Color(0xFF7C4DFF), Color(0xFF536DFE)],
@@ -168,16 +179,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           _selectedVideoPath == null
                               ? Icons.add_circle_outline_rounded
                               : Icons.check_circle_rounded,
-                          size: 48,
+                          size: 42,
                           color: Colors.white,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         Text(
                           _selectedVideoPath == null
                               ? 'مشروع جديد (اختر فيديو)'
                               : 'تم تحديد الفيديو بنجاح',
                           style: const TextStyle(
-                            fontSize: 20,
+                            fontSize: 19,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                           ),
@@ -191,19 +202,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 const Text(
                   'الأدوات السريعة',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Expanded(
                   child: GridView.builder(
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      crossAxisSpacing: 14,
-                      mainAxisSpacing: 14,
-                      childAspectRatio: 1.15,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.95,
                     ),
                     itemCount: _tools.length,
                     itemBuilder: (context, index) {
@@ -212,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onTap: _isProcessing ? null : () => _runTool(tool['id']),
                         borderRadius: BorderRadius.circular(18),
                         child: Container(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: const Color(0xFF181B28),
                             borderRadius: BorderRadius.circular(18),
@@ -220,7 +231,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(10),
@@ -228,47 +239,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                   gradient: LinearGradient(colors: tool['gradient']),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: Icon(tool['icon'], color: Colors.white, size: 26),
+                                child: Icon(tool['icon'], color: Colors.white, size: 24),
                               ),
-                              const Spacer(),
-                              Text(
-                                tool['title'],
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                tool['subtitle'],
-                                style: const TextStyle(fontSize: 12, color: Colors.white54),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (_isProcessing)
-            Container(
-              color: Colors.black87,
-              child: const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(color: Color(0xFF7C4DFF)),
-                    SizedBox(height: 16),
-                    Text(
-                      'جاري معالجة الفيديو...',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    tool['title'],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    tool['subtitle'],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
