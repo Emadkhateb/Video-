@@ -38,7 +38,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String? _selectedVideoPath;
   bool _isProcessing = false;
-
   final ImagePicker _picker = ImagePicker();
 
   final List<Map<String, dynamic>> _tools = [
@@ -89,9 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _pickVideo() async {
     final XFile? video = await _picker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
-      setState(() {
-        _selectedVideoPath = video.path;
-      });
+      setState(() => _selectedVideoPath = video.path);
       _showSnackBar('تم اختيار الفيديو بنجاح، اختر أداة للتعديل الآن');
     }
   }
@@ -101,17 +98,13 @@ class _HomeScreenState extends State<HomeScreen> {
       _showSnackBar('اختر فيديو من المعرض أولاً');
       return;
     }
-
     if (toolId != 'silence' && toolId != 'speed') {
       _showSnackBar('سيتم تفعيل هذه الأداة في التحديث القادم');
       return;
     }
-
     setState(() => _isProcessing = true);
-
     final String outputPath =
         '/storage/emulated/0/Download/EditPro_${DateTime.now().millisecondsSinceEpoch}.mp4';
-
     String command = '';
     if (toolId == 'speed') {
       command =
@@ -120,11 +113,9 @@ class _HomeScreenState extends State<HomeScreen> {
       command =
           '-i "$_selectedVideoPath" -af silenceremove=stop_periods=-1:stop_duration=0.5:stop_threshold=-35dB "$outputPath"';
     }
-
     await FFmpegKit.execute(command).then((session) async {
       final returnCode = await session.getReturnCode();
       setState(() => _isProcessing = false);
-
       if (ReturnCode.isSuccess(returnCode)) {
         _showSnackBar('تم حفظ الفيديو المعدل في مجلد التنزيلات (Downloads)');
       } else {
@@ -147,10 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'EditPro',
-          style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1),
-        ),
+        title: const Text('EditPro', style: TextStyle(fontWeight: FontWeight.w900)),
         centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -173,13 +161,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         end: Alignment.bottomLeft,
                       ),
                       borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF7C4DFF).withOpacity(0.4),
-                          blurRadius: 15,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
                     ),
                     child: Column(
                       children: [
@@ -252,18 +233,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               const Spacer(),
                               Text(
                                 tool['title'],
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 tool['subtitle'],
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.white54,
-                                ),
+                                style: const TextStyle(fontSize: 12, color: Colors.white54),
                               ),
                             ],
                           ),
@@ -278,3 +253,22 @@ class _HomeScreenState extends State<HomeScreen> {
           if (_isProcessing)
             Container(
               color: Colors.black87,
+              child: const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(color: Color(0xFF7C4DFF)),
+                    SizedBox(height: 16),
+                    Text(
+                      'جاري معالجة الفيديو...',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
