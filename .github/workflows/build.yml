@@ -32,6 +32,7 @@ jobs:
         run: |
           flutter pub add image_picker
           flutter pub add ffmpeg_kit_flutter_new
+          flutter pub add share_plus
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/g' android/app/build.gradle.kts || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/g' android/app/build.gradle || true
 
