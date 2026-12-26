@@ -32,7 +32,9 @@ jobs:
       - name: Add Video Packages
         run: |
           flutter pub add image_picker
-          flutter pub add ffmpeg_kit_flutter_min_gpl
+          flutter pub add ffmpeg_kit_flutter_new
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/g' android/app/build.gradle || true
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/g' android/app/build.gradle || true
 
       - name: Build APK
         run: flutter build apk --release
