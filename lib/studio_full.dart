@@ -57,7 +57,7 @@ class _FullStudioPageState extends State<FullStudioPage> {
   }
 
   Future<void> _pickAudio() async {
-    final r = await FilePicker.platform.pickFiles(type: FileType.audio);
+    final r = await FilePicker.pickFiles(type: FileType.audio);
     if (r != null && r.files.single.path != null) {
       setState(() => _busy = true);
       final out = await EditEngine.process(_path, 'add_audio', audioPath: r.files.single.path);
@@ -68,7 +68,7 @@ class _FullStudioPageState extends State<FullStudioPage> {
 
   void _txtDlg(String title) {
     final tc = TextEditingController(text: _txt);
-    showDialog(context: context, builder: (ctx) => AlertDialog(backgroundColor: const Color(0xFF1E1E22), title: Text(title, style: const TextStyle(color: Colors.white)), content: TextField(controller: tc, style: const TextStyle(color: Colors.white)), actions: [TextButton(onPressed: () { setState(() => _txt = tc.text); Navigator.pop(ctx); }, child: const Text('حفظ', style: TextStyle(color: Color(0xFFE5C158))))]));
+    showDialog(context: context, builder: (ctx) => AlertDialog(backgroundColor: const Color(0xFF1E1E22), title: Text(title, style: const TextStyle(color: Colors.white)), content: TextField(controller: tc, style: const TextStyle(color: Colors.white)), actions: [TextButton(onPressed: () { setState(() => _txt = tc.text); Navigator.pop(ctx); }, child: const Text('حفظ', style: const TextStyle(color: Color(0xFFE5C158))))]));
   }
 
   void _undo() async { if (_hist.length > 1) { _hist.removeLast(); _path = _hist.last; await _load(_path); } }
@@ -103,7 +103,7 @@ class _FullStudioPageState extends State<FullStudioPage> {
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   OutlinedButton.icon(onPressed: () => _txtDlg('أضف نصاً'), icon: const Icon(Icons.add, size: 14, color: Colors.white70), label: const Text('أضف نص', style: TextStyle(color: Colors.white70, fontSize: 11)), style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.white12))),
                   const SizedBox(width: 10),
-                  OutlinedButton.icon(onPressed: _pickAudio, icon: const Icon(Icons.music_note, size: 14, color: Color(0xFFF472B6)), label: const Text('أضف صوت', style: TextStyle(color: Color(0xFFF472B6), fontSize: 11)), style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFF472B6).withOpacity(0.3)))),
+                  OutlinedButton.icon(onPressed: _pickAudio, icon: const Icon(Icons.music_note, size: 14, color: Color(0xFFF472B6)), label: const Text('أضف صوت', style: TextStyle(color: Color(0xFFF472B6), fontSize: 11)), style: OutlinedButton.styleFrom(side: BorderSide(color: const Color(0xFFF472B6).withOpacity(0.3)))),
                 ]),
               ])),
               Container(width: 2, height: 125, color: const Color(0xFFE5C158)),
@@ -132,3 +132,5 @@ class _FullStudioPageState extends State<FullStudioPage> {
     );
   }
 }
+
+
