@@ -1,4 +1,4 @@
-name: Build Flutter APK
+name: Build EditFast Full Studio
 
 on:
   workflow_dispatch:
@@ -17,24 +17,115 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - name: Setup Project
+
+      - name: Setup Project & Packages
         run: |
           if [ ! -f "pubspec.yaml" ]; then
-            flutter create --org com.emad.videoeditor --project-name video_editor .
+            flutter create --org com.emad.editfast --project-name editfast_free .
           fi
-          flutter pub add image_picker ffmpeg_kit_flutter_new share_plus video_player
+          flutter pub add image_picker ffmpeg_kit_flutter_new share_plus video_player file_picker
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/g' android/app/build.gradle.kts || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/g' android/app/build.gradle || true
+          sed -i 's/android:label="[^"]*"/android:label="EditFast Free"/g' android/app/src/main/AndroidManifest.xml || true
 
-      - name: Generate Gold EditFast UI
+      - name: Generate App Code
         run: |
           rm -rf lib/*
+          cat << 'EOF' > lib/tools_data.dart
+          import 'package:flutter/material.dart';
+
+          class AppTools {
+            static const List<Map<String, dynamic>> all = [
+              {'id': 'chroma', 't': 'الكروما', 'i': Icons.person_pin_outlined, 'c': 0xFF4ADE80, 'new': true},
+              {'id': 'wave', 't': 'موجة', 'i': Icons.waves_rounded, 'c': 0xFF38BDF8, 'new': true},
+              {'id': 'caption', 't': 'عدل الكابشن', 'i': Icons.closed_caption_outlined, 'c': 0xFF4ADE80, 'new': true},
+              {'id': 'map', 't': 'الخريطة', 'i': Icons.map_outlined, 'c': 0xFFFB7185, 'new': true},
+              {'id': 'text3d', 't': 'نص 3D', 'i': Icons.view_in_ar_rounded, 'c': 0xFF38BDF8, 'new': true},
+              {'id': 'outframe', 't': 'طالع برّه', 'i': Icons.open_in_full_rounded, 'c': 0xFFFBBF24, 'new': true},
+              {'id': 'split', 't': 'قسم', 'i': Icons.grid_view_rounded, 'c': 0xFF4ADE80, 'new': true},
+              {'id': 'stretch', 't': 'ستريتش', 'i': Icons.swap_horiz_rounded, 'c': 0xFFFBBF24, 'new': true},
+              {'id': 'flash', 't': 'فلاش', 'i': Icons.bolt_rounded, 'c': 0xFF60A5FA, 'new': true},
+              {'id': 'retouch', 't': 'ريتاتش', 'i': Icons.face_retouching_natural, 'c': 0xFFF472B6, 'new': true},
+              {'id': 'speed', 't': 'سبيد رامب', 'i': Icons.speed_rounded, 'c': 0xFFFB923C, 'new': true},
+              {'id': 'style76', 't': '76 ستايل', 'i': Icons.style_outlined, 'c': 0xFF4ADE80, 'new': true},
+              {'id': 'scene3d', 't': 'مشاهد 3D', 'i': Icons.dashboard_customize_outlined, 'c': 0xFFFB7185, 'new': true},
+              {'id': 'trim', 't': 'تعديل', 'i': Icons.content_cut_rounded, 'c': 0xFFE5E7EB, 'new': false},
+              {'id': 'text', 't': 'نص', 'i': Icons.title_rounded, 'c': 0xFFE5C158, 'new': false},
+              {'id': 'glass', 't': 'ليكويد جلاس', 'i': Icons.water_drop_outlined, 'c': 0xFF38BDF8, 'new': false},
+              {'id': 'stickers', 't': 'ستيكرز', 'i': Icons.emoji_emotions_outlined, 'c': 0xFFF472B6, 'new': false},
+              {'id': 'effects', 't': 'إفكتات', 'i': Icons.auto_fix_high_rounded, 'c': 0xFFA3E635, 'new': false},
+              {'id': 'auto', 't': 'تلقائي', 'i': Icons.auto_awesome_outlined, 'c': 0xFFA3E635, 'new': false},
+              {'id': 'cc', 't': 'كابشن', 'i': Icons.subtitles_outlined, 'c': 0xFF4ADE80, 'new': false},
+              {'id': 'trans', 't': 'ترانزيشن', 'i': Icons.compare_arrows_rounded, 'c': 0xFFFB923C, 'new': false},
+              {'id': 'filters', 't': 'فلاتر', 'i': Icons.filter_vintage_outlined, 'c': 0xFFC084FC, 'new': false},
+              {'id': 'adjust', 't': 'ضبط', 'i': Icons.tune_rounded, 'c': 0xFF60A5FA, 'new': false},
+              {'id': 'motions', 't': 'موشنز', 'i': Icons.animation_rounded, 'c': 0xFFFB7185, 'new': false},
+              {'id': 'templates', 't': 'قوالب', 'i': Icons.grid_on_rounded, 'c': 0xFFFB7185, 'new': false},
+              {'id': 'pixel', 't': 'بكسل', 'i': Icons.blur_on_rounded, 'c': 0xFFC084FC, 'new': false},
+              {'id': 'textpath', 't': 'تيكست على المسار', 'i': Icons.gesture_rounded, 'c': 0xFFE5C158, 'new': false},
+              {'id': 'shape3d', 't': 'أشكال 3D', 'i': Icons.category_outlined, 'c': 0xFF38BDF8, 'new': true},
+              {'id': 'carousel3d', 't': 'كاروسيل 3D', 'i': Icons.view_carousel_outlined, 'c': 0xFF38BDF8, 'new': false},
+              {'id': 'media', 't': 'ميديا', 'i': Icons.video_library_outlined, 'c': 0xFF38BDF8, 'new': false},
+              {'id': 'ratio', 't': 'المقاس', 'i': Icons.aspect_ratio_rounded, 'c': 0xFFE5E7EB, 'new': false},
+              {'id': 'bg', 't': 'الخلفية', 'i': Icons.wallpaper_rounded, 'c': 0xFFE5E7EB, 'new': false},
+              {'id': 'silence', 't': 'السكتات', 'i': Icons.graphic_eq_rounded, 'c': 0xFF38BDF8, 'new': false},
+              {'id': 'speechcut', 't': 'قص بالكلام', 'i': Icons.record_voice_over_outlined, 'c': 0xFFE5E7EB, 'new': false},
+            ];
+          }
+          EOF
+          cat << 'EOF' > lib/engine.dart
+          import 'dart:io';
+          import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
+          import 'package:ffmpeg_kit_flutter_new/return_code.dart';
+
+          class EditEngine {
+            static Future<String?> process(String inputPath, String toolId, {String? audioPath}) async {
+              final out = '${Directory.systemTemp.path}/EF_${toolId}_${DateTime.now().millisecondsSinceEpoch}.mp4';
+              String cmd = '-y -i "$inputPath" -vf "eq=contrast=1.15:saturation=1.25" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+
+              if (toolId == 'silence' || toolId == 'speechcut' || toolId == 'auto') {
+                cmd = '-y -i "$inputPath" -af "silenceremove=stop_periods=-1:stop_duration=0.45:stop_threshold=-35dB" -c:v mpeg4 -q:v 4 -c:a aac "$out"';
+              } else if (toolId == 'speed') {
+                cmd = '-y -i "$inputPath" -vf "setpts=0.67*PTS" -af "atempo=1.5" -c:v mpeg4 -q:v 4 -c:a aac "$out"';
+              } else if (toolId == 'flash') {
+                cmd = '-y -i "$inputPath" -vf "fade=t=in:st=0:d=0.4:color=white" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'chroma') {
+                cmd = '-y -i "$inputPath" -vf "chromakey=0x00FF00:0.12:0.2" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'split') {
+                cmd = '-y -i "$inputPath" -vf "split[a][b];[a][b]hstack" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'stretch') {
+                cmd = '-y -i "$inputPath" -vf "scale=trunc(iw*1.25/2)*2:trunc(ih/2)*2" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'pixel') {
+                cmd = '-y -i "$inputPath" -vf "scale=iw/12:ih/12,scale=iw*12:ih*12:flags=neighbor" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'ratio' || toolId == 'outframe') {
+                cmd = '-y -i "$inputPath" -vf "crop=trunc(ih*9/16/2)*2:trunc(ih/2)*2" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'retouch' || toolId == 'glass') {
+                cmd = '-y -i "$inputPath" -vf "unsharp=5:5:-1.0:5:5:0.0,eq=brightness=0.06:saturation=1.1" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'filters' || toolId == 'style76') {
+                cmd = '-y -i "$inputPath" -vf "colorbalance=rs=0.1:gs=-0.05:bs=0.15,eq=contrast=1.2" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'adjust') {
+                cmd = '-y -i "$inputPath" -vf "eq=brightness=0.05:contrast=1.25:saturation=1.3" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'wave' || toolId == 'motions' || toolId == 'carousel3d') {
+                cmd = '-y -i "$inputPath" -vf "zoompan=z=\'min(zoom+0.0015,1.25)\':d=1:s=720x1280" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'bg') {
+                cmd = '-y -i "$inputPath" -vf "pad=iw+60:ih+60:30:30:color=0x1E1E24" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
+              } else if (toolId == 'add_audio' && audioPath != null) {
+                cmd = '-y -i "$inputPath" -i "$audioPath" -c:v copy -map 0:v:0 -map 1:a:0 -shortest "$out"';
+              }
+
+              final session = await FFmpegKit.execute(cmd);
+              final rc = await session.getReturnCode();
+              return ReturnCode.isSuccess(rc) ? out : null;
+            }
+          }
+          EOF
+
           cat << 'EOF' > lib/main.dart
           import 'package:flutter/material.dart';
           import 'package:image_picker/image_picker.dart';
-          import 'studio.dart';
+          import 'studio_full.dart';
 
-          void main() => runApp(const MaterialApp(title: 'EditFast', debugShowCheckedModeBanner: false, home: Directionality(textDirection: TextDirection.rtl, child: HomePage())));
+          void main() => runApp(const MaterialApp(title: 'EditFast Free', debugShowCheckedModeBanner: false, home: Directionality(textDirection: TextDirection.rtl, child: HomePage())));
 
           class HomePage extends StatefulWidget {
             const HomePage({super.key});
@@ -43,98 +134,66 @@ jobs:
           }
 
           class _HomePageState extends State<HomePage> {
-            String _selectedRatio = '9:16';
+            String _ratio = '9:16';
             final _picker = ImagePicker();
 
-            void _showManualModal() {
+            void _openModal() {
               showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: const Color(0xFF161618),
+                context: context, isScrollControlled: true, backgroundColor: const Color(0xFF161618),
                 shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
                 builder: (ctx) => StatefulBuilder(
-                  builder: (ctx, setModalState) => Directionality(
+                  builder: (ctx, setM) => Directionality(
                     textDirection: TextDirection.rtl,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
-                          const SizedBox(height: 16),
-                          const Text('مونتاج بنفسك — ببلاش', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Colors.white)),
-                          const SizedBox(height: 6),
-                          Row(children: [
-                            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFF1B3B2B), borderRadius: BorderRadius.circular(6)), child: const Text('ببلاش', style: TextStyle(color: Color(0xFF4ADE80), fontSize: 11, fontWeight: FontWeight.bold))),
-                            const SizedBox(width: 8),
-                            const Text('كل الأدوات دي ببلاش ومن غير اشتراك', style: TextStyle(color: Colors.white60, fontSize: 12)),
-                          ]),
-                          const SizedBox(height: 16),
-                          GridView.count(
-                            shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-                            crossAxisCount: 2, childAspectRatio: 3.4, crossAxisSpacing: 8, mainAxisSpacing: 8,
-                            children: [
-                              _featItem(Icons.content_cut, 'قص وتقسيم وترتيب'),
-                              _featItem(Icons.speed, 'سرعة وسلو موشن'),
-                              _featItem(Icons.closed_caption, 'كابشن تلقائي مجاني'),
-                              _featItem(Icons.music_note, 'مزيكا ومؤثرات صوت'),
-                              _featItem(Icons.auto_fix_high, 'فلاتر وإفكتات'),
-                              _featItem(Icons.flip, 'انتقالات'),
-                              _featItem(Icons.text_fields, 'نصوص وموشن جرافيك'),
-                              _featItem(Icons.image, 'ستيكرز وصور فوق الفيديو'),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          const Text('شكل الفيديو', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              _ratioBox('9:16', 'تيك توك وريلز', Icons.crop_portrait, setModalState),
-                              const SizedBox(width: 8),
-                              _ratioBox('16:9', 'يوتيوب', Icons.crop_landscape, setModalState),
-                              const SizedBox(width: 8),
-                              _ratioBox('1:1', 'مربع', Icons.crop_square, setModalState),
-                              const SizedBox(width: 8),
-                              _ratioBox('4:5', 'بوست', Icons.crop_5_4, setModalState),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          ElevatedButton.icon(
-                            onPressed: () async {
-                              Navigator.pop(ctx);
-                              final v = await _picker.pickVideo(source: ImageSource.gallery);
-                              if (v != null && mounted) {
-                                Navigator.push(context, MaterialPageRoute(builder: (_) => StudioPage(videoPath: v.path, ratio: _selectedRatio)));
-                              }
-                            },
-                            icon: const Icon(Icons.add, color: Colors.black),
-                            label: const Text('اختار الفيديوهات والصور', style: TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.bold)),
-                            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE5C158), padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                          ),
-                        ],
-                      ),
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)))),
+                        const SizedBox(height: 16),
+                        const Text('مونتاج بنفسك — ببلاش', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Colors.white)),
+                        const SizedBox(height: 6),
+                        Row(children: [
+                          Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFF1B3B2B), borderRadius: BorderRadius.circular(6)), child: const Text('ببلاش', style: TextStyle(color: Color(0xFF4ADE80), fontSize: 11, fontWeight: FontWeight.bold))),
+                          const SizedBox(width: 8),
+                          const Text('كل الأدوات دي ببلاش ومن غير اشتراك', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                        ]),
+                        const SizedBox(height: 16),
+                        const Text('شكل الفيديو', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          _rBox('9:16', 'تيك توك وريلز', Icons.crop_portrait, setM), const SizedBox(width: 8),
+                          _rBox('16:9', 'يوتيوب', Icons.crop_landscape, setM), const SizedBox(width: 8),
+                          _rBox('1:1', 'مربع', Icons.crop_square, setM), const SizedBox(width: 8),
+                          _rBox('4:5', 'بوست', Icons.crop_5_4, setM),
+                        ]),
+                        const SizedBox(height: 20),
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            final v = await _picker.pickVideo(source: ImageSource.gallery);
+                            if (v != null && mounted) {
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => FullStudioPage(videoPath: v.path, ratio: _ratio)));
+                            }
+                          },
+                          icon: const Icon(Icons.add, color: Colors.black),
+                          label: const Text('اختار الفيديوهات والصور', style: TextStyle(color: Colors.black, fontSize: 16, fontWeight: FontWeight.bold)),
+                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE5C158), padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                        ),
+                      ]),
                     ),
                   ),
                 ),
               );
             }
 
-            Widget _featItem(IconData i, String t) => Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(color: const Color(0xFF222225), borderRadius: BorderRadius.circular(10)),
-              child: Row(children: [Icon(i, color: const Color(0xFFE5C158), size: 16), const SizedBox(width: 6), Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11)))]),
-            );
-
-            Widget _ratioBox(String r, String label, IconData i, StateSetter setModalState) {
-              final sel = _selectedRatio == r;
+            Widget _rBox(String r, String lbl, IconData i, StateSetter setM) {
+              final sel = _ratio == r;
               return Expanded(
                 child: GestureDetector(
-                  onTap: () => setModalState(() => _selectedRatio = r),
+                  onTap: () => setM(() => _ratio = r),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(color: const Color(0xFF222225), borderRadius: BorderRadius.circular(12), border: Border.all(color: sel ? const Color(0xFFE5C158) : Colors.transparent, width: 1.5)),
-                    child: Column(children: [Icon(i, color: sel ? const Color(0xFFE5C158) : Colors.white54, size: 22), const SizedBox(height: 6), Text(label, textAlign: TextAlign.center, style: TextStyle(color: sel ? Colors.white : Colors.white60, fontSize: 10)), Text(r, style: const TextStyle(color: Colors.white38, fontSize: 10))]),
+                    child: Column(children: [Icon(i, color: sel ? const Color(0xFFE5C158) : Colors.white54, size: 22), const SizedBox(height: 6), Text(lbl, textAlign: TextAlign.center, style: TextStyle(color: sel ? Colors.white : Colors.white60, fontSize: 10)), Text(r, style: const TextStyle(color: Colors.white38, fontSize: 10))]),
                   ),
                 ),
               );
@@ -146,8 +205,8 @@ jobs:
                 backgroundColor: const Color(0xFF0E0E10),
                 appBar: AppBar(
                   backgroundColor: const Color(0xFF0E0E10), elevation: 0,
-                  title: const Row(children: [Text('EditFast', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: Colors.white))]),
-                  actions: [Container(margin: const EdgeInsets.all(10), padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: const Color(0xFF262216), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE5C158))), child: const Center(child: Text('مجاني ♾️', style: TextStyle(color: Color(0xFFE5C158), fontWeight: FontWeight.bold, fontSize: 12))))],
+                  title: const Text('EditFast', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: Colors.white)),
+                  actions: [Container(margin: const EdgeInsets.all(10), padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: const Color(0xFF262216), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE5C158))), child: const Center(child: Text('مجاني بالكامل ♾️', style: TextStyle(color: Color(0xFFE5C158), fontWeight: FontWeight.bold, fontSize: 12))))],
                 ),
                 body: Padding(
                   padding: const EdgeInsets.all(16),
@@ -157,67 +216,40 @@ jobs:
                     const Text('يلا نعمل فيديو يبهر', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 20),
                     GestureDetector(
-                      onTap: _showManualModal,
-                      child: Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF262115), Color(0xFF18181B)]), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE5C158).withOpacity(0.4))),
-                        child: Row(children: [
-                          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFFE5C158), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.content_cut, color: Colors.black, size: 28)),
-                          const SizedBox(width: 16),
-                          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('مونتاج بنفسك', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)), SizedBox(height: 4), Text('ببلاش • كل الأدوات الاحترافية متاحة', style: TextStyle(color: Color(0xFFE5C158), fontSize: 12))])),
-                          const Icon(Icons.arrow_forward_ios, color: Colors.white54, size: 18),
-                        ]),
-                      ),
-                    ),
-                  ]),
-                ),
-              );
-            }
-          }
-          EOF
-
-          cat << 'EOF' > lib/studio.dart
+          cat << 'EOF' > lib/studio_full.dart
           import 'dart:io';
           import 'package:flutter/material.dart';
           import 'package:video_player/video_player.dart';
-          import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
-          import 'package:ffmpeg_kit_flutter_new/return_code.dart';
           import 'package:share_plus/share_plus.dart';
+          import 'package:file_picker/file_picker.dart';
+          import 'tools_data.dart';
+          import 'engine.dart';
 
-          class StudioPage extends StatefulWidget {
+          class FullStudioPage extends StatefulWidget {
             final String videoPath;
             final String ratio;
-            const StudioPage({super.key, required this.videoPath, required this.ratio});
+            const FullStudioPage({super.key, required this.videoPath, required this.ratio});
             @override
-            State<StudioPage> createState() => _StudioPageState();
+            State<FullStudioPage> createState() => _FullStudioPageState();
           }
 
-          class _StudioPageState extends State<StudioPage> {
+          class _FullStudioPageState extends State<FullStudioPage> {
             late String _path;
             VideoPlayerController? _vc;
             bool _busy = false;
             bool _muted = false;
             String _overlayText = '';
-
-            final _tools = [
-              {'id': 'ai', 't': 'EditFast AI', 'i': Icons.auto_awesome, 'ai': true},
-              {'id': 'audio', 't': 'أضف صوت', 'i': Icons.music_note_rounded, 'ai': false},
-              {'id': 'silence', 't': 'شيل التكرار', 'i': Icons.content_cut_rounded, 'ai': false},
-              {'id': 'outline', 't': 'خطوط وراك', 'i': Icons.person_outline_rounded, 'ai': false},
-              {'id': 'voice', 't': 'فويس أوفر', 'i': Icons.mic_none_rounded, 'ai': false},
-              {'id': 'isolate', 't': 'عزل الصوت', 'i': Icons.graphic_eq_rounded, 'ai': false},
-              {'id': 'cinema', 't': 'لوكات', 'i': Icons.filter_vintage_outlined, 'ai': false},
-              {'id': 'reels', 't': 'Reels', 'i': Icons.crop_portrait_rounded, 'ai': false},
-            ];
+            final List<String> _history = [];
 
             @override
             void initState() {
               super.initState();
               _path = widget.videoPath;
-              _loadVideo(_path);
+              _history.add(_path);
+              _initPlayer(_path);
             }
 
-            Future<void> _loadVideo(String p) async {
+            Future<void> _initPlayer(String p) async {
               final old = _vc;
               final next = VideoPlayerController.file(File(p));
               await next.initialize();
@@ -236,29 +268,40 @@ jobs:
 
             String _fmt(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}.${(d.inMilliseconds % 1000) ~/ 100}';
 
-            Future<void> _runEdit(String id) async {
-              if (id == 'audio' || id == 'voice') {
-                _addTextOrNote('أضف نصاً أو تعليقاً');
+            Future<void> _apply(String id, {String? title}) async {
+              if (id == 'text' || id == 'caption' || id == 'cc' || id == 'text3d' || id == 'textpath') {
+                _openTextDialog(title ?? 'أضف نصاً');
                 return;
               }
               setState(() => _busy = true);
-              final out = '${Directory.systemTemp.path}/EF_${DateTime.now().millisecondsSinceEpoch}.mp4';
-              String cmd = '-y -i "$_path" -vf "eq=contrast=1.15:saturation=1.25" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
-              if (id == 'silence') cmd = '-y -i "$_path" -af "silenceremove=stop_periods=-1:stop_duration=0.5:stop_threshold=-35dB" -c:v mpeg4 -q:v 4 -c:a aac "$out"';
-              if (id == 'reels') cmd = '-y -i "$_path" -vf "crop=trunc(ih*9/16/2)*2:trunc(ih/2)*2" -c:v mpeg4 -q:v 4 -c:a copy "$out"';
-              if (id == 'isolate') cmd = '-y -i "$_path" -af "highpass=f=200,lowpass=f=3000" -c:v copy -c:a aac "$out"';
-
-              final s = await FFmpegKit.execute(cmd);
-              final rc = await s.getReturnCode();
+              final res = await EditEngine.process(_path, id);
               setState(() => _busy = false);
-              if (ReturnCode.isSuccess(rc)) {
-                _path = out;
-                await _loadVideo(_path);
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم التعديل بنجاح!')));
+              if (res != null) {
+                _path = res;
+                _history.add(res);
+                await _initPlayer(_path);
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم تطبيق: ${title ?? id}')));
+              } else {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تطبيق التعديل على هذا المقطع')));
               }
             }
 
-            void _addTextOrNote(String title) {
+            Future<void> _pickAudio() async {
+              final res = await FilePicker.platform.pickFiles(type: FileType.audio);
+              if (res != null && res.files.single.path != null) {
+                setState(() => _busy = true);
+                final out = await EditEngine.process(_path, 'add_audio', audioPath: res.files.single.path);
+                setState(() => _busy = false);
+                if (out != null) {
+                  _path = out;
+                  _history.add(out);
+                  await _initPlayer(_path);
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم دمج الصوت بنجاح!')));
+                }
+              }
+            }
+
+            void _openTextDialog(String title) {
               final tc = TextEditingController(text: _overlayText);
               showDialog(
                 context: context,
@@ -266,10 +309,19 @@ jobs:
                   backgroundColor: const Color(0xFF1E1E22),
                   title: Text(title, style: const TextStyle(color: Colors.white)),
                   content: TextField(controller: tc, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'اكتب النص هنا...', hintStyle: TextStyle(color: Colors.white38))),
-                  actions: [TextButton(onPressed: () { setState(() => _overlayText = tc.text); Navigator.pop(ctx); }, child: const Text('إضافة', style: TextStyle(color: Color(0xFFE5C158))))],
+                  actions: [TextButton(onPressed: () { setState(() => _overlayText = tc.text); Navigator.pop(ctx); }, child: const Text('حفظ', style: TextStyle(color: Color(0xFFE5C158))))],
                 ),
               );
             }
+
+            void _undo() async {
+              if (_history.length > 1) {
+                _history.removeLast();
+                _path = _history.last;
+                await _initPlayer(_path);
+              }
+            }
+
             @override
             Widget build(BuildContext context) {
               final dur = _vc?.value.duration ?? Duration.zero;
@@ -279,21 +331,17 @@ jobs:
                 child: Scaffold(
                   backgroundColor: const Color(0xFF0A0A0C),
                   appBar: AppBar(
-                    backgroundColor: const Color(0xFF0A0A0C),
-                    elevation: 0,
+                    backgroundColor: const Color(0xFF0A0A0C), elevation: 0,
                     leading: IconButton(icon: const Icon(Icons.arrow_back_ios, color: Colors.white), onPressed: () => Navigator.pop(context)),
-                    title: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('مونتاج جديد', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
-                        Text('${_fmt(dur)} • 1080×1920', style: const TextStyle(fontSize: 11, color: Colors.white54)),
-                      ],
-                    ),
+                    title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('مونتاج جديد', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+                      Text('${_fmt(dur)} • 1080×1920', style: const TextStyle(fontSize: 11, color: Colors.white54)),
+                    ]),
                     actions: [
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         child: ElevatedButton.icon(
-                          onPressed: _busy ? null : () => Share.shareXFiles([XFile(_path)], text: 'EditFast'),
+                          onPressed: _busy ? null : () => Share.shareXFiles([XFile(_path)], text: 'EditFast Free'),
                           icon: const Icon(Icons.upload_rounded, color: Colors.black, size: 18),
                           label: const Text('تصدير', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
                           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE5C158), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
@@ -308,133 +356,105 @@ jobs:
                           Expanded(
                             child: Center(
                               child: _vc != null && _vc!.value.isInitialized
-                                  ? Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        AspectRatio(aspectRatio: _vc!.value.aspectRatio, child: VideoPlayer(_vc!)),
-                                        if (_overlayText.isNotEmpty)
-                                          Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), color: Colors.black54, child: Text(_overlayText, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold))),
-                                      ],
-                                    )
+                                  ? Stack(alignment: Alignment.center, children: [
+                                      AspectRatio(aspectRatio: _vc!.value.aspectRatio, child: VideoPlayer(_vc!)),
+                                      if (_overlayText.isNotEmpty)
+                                        Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)), child: Text(_overlayText, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold))),
+                                    ])
                                   : const CircularProgressIndicator(color: Color(0xFFE5C158)),
                             ),
                           ),
                           Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            decoration: BoxDecoration(color: const Color(0xFF1A1812), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5C158).withOpacity(0.3))),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.content_cut, color: Color(0xFFE5C158), size: 18),
-                                const SizedBox(width: 8),
-                                const Expanded(child: Text('القص التلقائي: شيل السكتات من الفيديو ببلاش', style: TextStyle(color: Colors.white, fontSize: 11))),
-                                ElevatedButton(
-                                  onPressed: _busy ? null : () => _runEdit('silence'),
-                                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE5C158), foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), minimumSize: Size.zero),
-                                  child: const Text('قص دلوقتي', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                                ),
-                              ],
-                            ),
+                            decoration: BoxDecoration(color: const Color(0xFF1A1812), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5C158).withOpacity(0.35))),
+                            child: Row(children: [
+                              const Icon(Icons.content_cut, color: Color(0xFFE5C158), size: 18),
+                              const SizedBox(width: 8),
+                              const Expanded(child: Text('القص التلقائي: شيل السكتات من الفيديو في ثواني — ببلاش', style: TextStyle(color: Colors.white, fontSize: 11))),
+                              ElevatedButton(
+                                onPressed: _busy ? null : () => _apply('silence', title: 'قص السكتات'),
+                                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE5C158), foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), minimumSize: Size.zero),
+                                child: const Text('قص دلوقتي', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                              ),
+                            ]),
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text('${_fmt(dur)} / ${_fmt(pos)}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
-                                CircleAvatar(
-                                  backgroundColor: Colors.white,
-                                  radius: 18,
-                                  child: IconButton(
-                                    padding: EdgeInsets.zero,
-                                    icon: Icon(_vc?.value.isPlaying == true ? Icons.pause : Icons.play_arrow, color: Colors.black),
-                                    onPressed: () => setState(() => _vc!.value.isPlaying ? _vc!.pause() : _vc!.play()),
-                                  ),
-                                ),
-                                IconButton(icon: const Icon(Icons.undo, color: Colors.white54, size: 20), onPressed: () => _loadVideo(widget.videoPath)),
-                              ],
-                            ),
+                            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                              Text('${_fmt(dur)} / ${_fmt(pos)}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                              CircleAvatar(backgroundColor: Colors.white, radius: 18, child: IconButton(padding: EdgeInsets.zero, icon: Icon(_vc?.value.isPlaying == true ? Icons.pause : Icons.play_arrow, color: Colors.black), onPressed: () => setState(() => _vc!.value.isPlaying ? _vc!.pause() : _vc!.play()))),
+                              IconButton(icon: Icon(Icons.undo, color: _history.length > 1 ? Colors.white : Colors.white24, size: 20), onPressed: _history.length > 1 ? _undo : null),
+                            ]),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                            color: const Color(0xFF121215),
-                            child: Column(
-                              children: [
-                                Row(
-                                  children: [
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                color: const Color(0xFF111114),
+                                child: Column(children: [
+                                  Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: const [
+                                    Text('0:00', style: TextStyle(color: Colors.white38, fontSize: 10)),
+                                    Text('0:02', style: TextStyle(color: Colors.white38, fontSize: 10)),
+                                    Text('0:04', style: TextStyle(color: Colors.white38, fontSize: 10)),
+                                    Text('0:06', style: TextStyle(color: Colors.white38, fontSize: 10)),
+                                  ]),
+                                  const SizedBox(height: 4),
+                                  Row(children: [
                                     GestureDetector(
-                                      onTap: () {
-                                        setState(() => _muted = !_muted);
-                                        _vc?.setVolume(_muted ? 0 : 1);
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(color: const Color(0xFF1E1E22), borderRadius: BorderRadius.circular(8)),
-                                        child: Column(children: [Icon(_muted ? Icons.volume_off : Icons.volume_up, color: Colors.white70, size: 18), const Text('كتم', style: TextStyle(color: Colors.white60, fontSize: 9))]),
-                                      ),
+                                      onTap: () { setState(() => _muted = !_muted); _vc?.setVolume(_muted ? 0 : 1); },
+                                      child: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF1E1E22), borderRadius: BorderRadius.circular(8)), child: Column(children: [Icon(_muted ? Icons.volume_off : Icons.volume_up, color: Colors.white70, size: 18), const Text('كتم', style: TextStyle(color: Colors.white60, fontSize: 9))])),
                                     ),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Container(
                                         height: 44,
-                                        decoration: BoxDecoration(color: const Color(0xFF262216), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFE5C158))),
-                                        child: const Center(child: Text('مسار الفيديو (Timeline)', style: TextStyle(color: Color(0xFFE5C158), fontSize: 11))),
+                                        decoration: BoxDecoration(color: const Color(0xFF222226), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white12)),
+                                        child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: List.generate(18, (index) => Container(width: 3, height: (index % 3 + 1) * 10.0, color: const Color(0xFFE5C158).withOpacity(0.7)))),
                                       ),
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: () => _addTextOrNote('أضف نصاً على الفيديو'),
-                                        icon: const Icon(Icons.add, size: 14, color: Colors.white70),
-                                        label: const Text('أضف نص', style: TextStyle(color: Colors.white70, fontSize: 11)),
-                                        style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.white12)),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: OutlinedButton.icon(
-                                        onPressed: () => _runEdit('isolate'),
-                                        icon: const Icon(Icons.music_note, size: 14, color: Color(0xFFF472B6)),
-                                        label: const Text('أضف صوت / عزل', style: TextStyle(color: Color(0xFFF472B6), fontSize: 11)),
-                                        style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.white12)),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
+                                  ]),
+                                  const SizedBox(height: 6),
+                                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                    OutlinedButton.icon(onPressed: () => _openTextDialog('أضف نصاً'), icon: const Icon(Icons.add, size: 14, color: Colors.white70), label: const Text('أضف نص', style: TextStyle(color: Colors.white70, fontSize: 11)), style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.white12))),
+                                    const SizedBox(width: 10),
+                                    OutlinedButton.icon(onPressed: _pickAudio, icon: const Icon(Icons.music_note, size: 14, color: Color(0xFFF472B6)), label: const Text('أضف صوت', style: TextStyle(color: Color(0xFFF472B6), fontSize: 11)), style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFF472B6).withOpacity(0.3)))),
+                                  ]),
+                                ]),
+                              ),
+                              Container(width: 2, height: 125, color: const Color(0xFFE5C158)),
+                            ],
                           ),
                           Container(
-                            height: 88,
+                            height: 92,
                             color: const Color(0xFF0A0A0C),
                             child: ListView.builder(
                               scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                              itemCount: _tools.length,
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              itemCount: AppTools.all.length,
                               itemBuilder: (c, i) {
-                                final t = _tools[i];
-                                final isAi = t['ai'] as bool;
+                                final t = AppTools.all[i];
+                                final isNew = t['new'] as bool;
                                 return GestureDetector(
-                                  onTap: _busy ? null : () => _runEdit(t['id'] as String),
+                                  onTap: _busy ? null : () => _apply(t['id'] as String, title: t['t'] as String),
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                                    child: Column(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
                                       children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(10),
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: isAi ? const Color(0xFF2E1065) : const Color(0xFF1C1C20),
-                                            border: Border.all(color: isAi ? const Color(0xFFA855F7) : const Color(0xFFE5C158).withOpacity(0.5)),
+                                        Column(children: [
+                                          Container(
+                                            width: 48, height: 48,
+                                            decoration: BoxDecoration(color: const Color(0xFF1A1A1E), borderRadius: BorderRadius.circular(14), border: Border.all(color: Color(t['c'] as int).withOpacity(0.4))),
+                                            child: Icon(t['i'] as IconData, color: Color(t['c'] as int), size: 22),
                                           ),
-                                          child: Icon(t['i'] as IconData, color: isAi ? const Color(0xFFD8B4FE) : const Color(0xFFE5C158), size: 20),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(t['t'] as String, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                                          const SizedBox(height: 5),
+                                          SizedBox(width: 58, child: Text(t['t'] as String, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 10))),
+                                        ]),
+                                        if (isNew)
+                                          Positioned(top: -4, right: -2, child: Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1), decoration: BoxDecoration(color: const Color(0xFF27272A), borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.white24)), child: const Text('جديد', style: TextStyle(color: Colors.white70, fontSize: 8)))),
                                       ],
                                     ),
                                   ),
@@ -444,20 +464,19 @@ jobs:
                           ),
                         ],
                       ),
-                      if (_busy)
-                        Container(
-                          color: Colors.black87,
-                          child: const Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                CircularProgressIndicator(color: Color(0xFFE5C158)),
-                                SizedBox(height: 12),
-                                Text('جاري المعالجة...', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                              ],
-                            ),
+                      Positioned(
+                        left: 16, bottom: 105,
+                        child: GestureDetector(
+                          onTap: _busy ? null : () => _apply('auto', title: 'مونتاج ذكي تلقائي'),
+                          child: Container(
+                            width: 52, height: 52,
+                            decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(colors: [Color(0xFFA855F7), Color(0xFFEC4899), Color(0xFFE5C158)]), boxShadow: [BoxShadow(color: const Color(0xFFA855F7).withOpacity(0.5), blurRadius: 12)]),
+                            child: const Center(child: CircleAvatar(radius: 23, backgroundColor: Color(0xFF18181B), child: Icon(Icons.auto_awesome, color: Colors.white, size: 22))),
                           ),
                         ),
+                      ),
+                      if (_busy)
+                        Container(color: Colors.black87, child: const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(color: Color(0xFFE5C158)), SizedBox(height: 12), Text('جاري تنفيذ التعديل...', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))]))),
                     ],
                   ),
                 ),
@@ -474,3 +493,4 @@ jobs:
         with:
           name: release-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+
