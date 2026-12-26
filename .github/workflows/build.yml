@@ -30,7 +30,7 @@ jobs:
 
       - name: Generate App Code
         run: |
-          rm -rf lib/*
+          ls -la lib/*
           cat << 'EOF' > lib/tools_data.dart
           import 'package:flutter/material.dart';
 
