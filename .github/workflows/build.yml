@@ -419,3 +419,58 @@ jobs:
                                 final t = _tools[i];
                                 final isAi = t['ai'] as bool;
                                 return GestureDetector(
+                                  onTap: _busy ? null : () => _runEdit(t['id'] as String),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                    child: Column(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(10),
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: isAi ? const Color(0xFF2E1065) : const Color(0xFF1C1C20),
+                                            border: Border.all(color: isAi ? const Color(0xFFA855F7) : const Color(0xFFE5C158).withOpacity(0.5)),
+                                          ),
+                                          child: Icon(t['i'] as IconData, color: isAi ? const Color(0xFFD8B4FE) : const Color(0xFFE5C158), size: 20),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(t['t'] as String, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_busy)
+                        Container(
+                          color: Colors.black87,
+                          child: const Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CircularProgressIndicator(color: Color(0xFFE5C158)),
+                                SizedBox(height: 12),
+                                Text('جاري المعالجة...', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            }
+          }
+          EOF
+
+      - name: Build APK
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
